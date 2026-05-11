@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laboratorio Arcano — Exponentes y Radicales</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+
+<!-- ============================================================
+     🔥 FIREBASE SDK — No tocar estas líneas
+     ============================================================ -->
+<script type="module">
+  import { initializeApp }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  /* ============================================================
+     ✏️  PEGA AQUÍ TUS CREDENCIALES DE FIREBASE
+         Ve a: Firebase Console → Tu proyecto → Configuración
+         del proyecto (ícono ⚙) → Tus apps → SDK setup
+     ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyCsNmCh7kBT3YmeudC1PLjZYGMeeYVKrRY",
+  authDomain: "laboratorio-1er-a.firebaseapp.com",
+  projectId: "laboratorio-1er-a",
+  storageBucket: "laboratorio-1er-a.firebasestorage.app",
+  messagingSenderId: "434569264505",
+  appId: "1:434569264505:web:2d55ace26963ec651543a8",
+  measurementId: "G-CCXGY394S9"
+};
+
+  /* ============================================================
+     Fin de credenciales — no modificar lo que sigue
+     ============================================================ */
+
+  const app = initializeApp(firebaseConfig);
+  const db  = getFirestore(app);
+
+  // Exponer al script principal
+  window._db         = db;
+  window._collection = collection;
+  window._addDoc     = addDoc;
+  window._getDocs    = getDocs;
+  window._deleteDoc  = deleteDoc;
+  window._doc        = doc;
+  window._firebaseReady = true;
+  window.dispatchEvent(new Event('firebase-ready'));
+</script>
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --gold:#c9a84c; --gold-light:#f0d47a; --gold-dark:#7a5a10; --gold-mid:#a8831e;
+    --parchment:#fdf3dc; --parchment-mid:#f0e0b0;
+    --ink:#1e1005; --ink-mid:#4a2e08; --ink-light:#7a5a30;
+    --shadow:rgba(100,60,0,0.18);
+    --correct:#2d5c0e; --correct-bg:#d4edba;
+    --wrong:#8a1f1f;   --wrong-bg:#f7d0d0;
+  }
+  body {
+    font-family:'Crimson Text',Georgia,serif;
+    background:#1a0e03; color:var(--ink);
+    min-height:100vh; display:flex;
+    align-items:flex-start; justify-content:center;
+    padding:2rem 1rem 4rem;
+    background-image:
+      radial-gradient(ellipse at 20% 20%,#3a1e0288 0%,transparent 60%),
+      radial-gradient(ellipse at 80% 80%,#2a0e0088 0%,transparent 60%);
+  }
+  .wrapper { width:100%; max-width:720px; }
+
+  /* HEADER */
+  .site-header { text-align:center; margin-bottom:2rem; animation:fadeDown .7s ease both; }
+  .site-header h1 {
+    font-family:'Cinzel',serif; font-size:clamp(20px,5vw,32px);
+    color:var(--gold-light); letter-spacing:4px;
+    text-shadow:0 2px 12px rgba(200,160,60,.5); margin-bottom:4px;
+  }
+  .site-header p { font-size:14px; color:#c9a84c99; font-style:italic; letter-spacing:1px; }
+
+  /* FIREBASE STATUS BANNER */
+  .fb-banner {
+    text-align:center; font-family:'Cinzel',serif; font-size:11px;
+    letter-spacing:1px; padding:6px 12px; border-radius:8px;
+    margin-bottom:1rem; animation:fadeIn .5s ease both;
+  }
+  .fb-banner.ok  { background:#d4edba; color:var(--correct); border:1px solid var(--correct); }
+  .fb-banner.err { background:var(--wrong-bg); color:var(--wrong); border:1px solid var(--wrong); }
+  .fb-banner.loading { background:#fef8e8; color:var(--gold-dark); border:1px solid var(--gold); }
+
+  /* PROGRESS */
+  .prog-bar { display:flex; gap:7px; justify-content:center; flex-wrap:wrap; margin-bottom:1.8rem; animation:fadeIn .6s .2s both; }
+  .prog-dot {
+    width:34px; height:34px; border-radius:50%;
+    border:2px solid var(--gold-dark);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Cinzel',serif; font-size:12px; font-weight:700;
+    color:var(--gold-mid); background:rgba(200,160,60,.08);
+    cursor:pointer; transition:all .25s; user-select:none;
+  }
+  .prog-dot:hover { border-color:var(--gold); color:var(--gold-light); }
+  .prog-dot.active   { background:var(--gold); border-color:var(--gold-light); color:var(--ink); box-shadow:0 0 14px rgba(200,160,60,.5); }
+  .prog-dot.answered { background:rgba(200,160,60,.25); border-color:var(--gold); color:var(--gold-light); }
+
+  /* CARD */
+  .card {
+    background:var(--parchment); border:1.5px solid var(--gold);
+    border-radius:16px; padding:2rem 2rem 1.5rem;
+    box-shadow:0 8px 40px var(--shadow),inset 0 1px 0 rgba(255,255,200,.4);
+    position:relative; overflow:hidden; animation:slideUp .45s ease both;
+  }
+  .card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:3px;
+    background:linear-gradient(90deg,transparent,var(--gold-light),transparent); opacity:.6;
+  }
+  .card-corner { position:absolute; font-size:22px; color:var(--gold-mid); opacity:.3; font-family:'Cinzel',serif; }
+  .card-corner.tl{top:10px;left:14px} .card-corner.tr{top:10px;right:14px;transform:scaleX(-1)}
+  .card-corner.bl{bottom:10px;left:14px;transform:scaleY(-1)} .card-corner.br{bottom:10px;right:14px;transform:scale(-1)}
+
+  /* REGISTRATION */
+  .reg-subtitle { font-family:'Cinzel',serif; font-size:13px; letter-spacing:2px; color:var(--gold-mid); margin-bottom:1.2rem; text-align:center; }
+  .form-group { margin-bottom:1.1rem; }
+  .form-label { font-family:'Cinzel',serif; font-size:11px; letter-spacing:2px; color:var(--gold-dark); display:block; margin-bottom:5px; text-transform:uppercase; }
+  .form-input {
+    width:100%; padding:11px 14px; font-family:'Crimson Text',serif; font-size:16px;
+    border:1.5px solid var(--gold-dark); border-radius:10px;
+    background:#fef8e8; color:var(--ink); outline:none; transition:border-color .2s,background .2s;
+  }
+  .form-input:focus { border-color:var(--gold); background:var(--gold-light); }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .start-btn {
+    width:100%; font-family:'Cinzel',serif; font-size:14px; font-weight:700;
+    letter-spacing:2px; padding:13px; border-radius:12px;
+    border:2px solid var(--gold-dark);
+    background:linear-gradient(135deg,var(--gold-light) 0%,var(--gold) 100%);
+    color:var(--ink); cursor:pointer; transition:all .2s; margin-top:.5rem;
+  }
+  .start-btn:hover { filter:brightness(1.1); transform:translateY(-2px); box-shadow:0 6px 20px rgba(180,120,0,.35); }
+
+  /* EXERCISE */
+  .ex-num { font-family:'Cinzel',serif; font-size:11px; letter-spacing:2px; color:var(--gold-mid); margin-bottom:6px; text-transform:uppercase; }
+  .ex-question { font-size:17px; line-height:1.65; color:var(--ink); margin-bottom:1.4rem; border-left:3px solid var(--gold); padding-left:1rem; }
+  .options-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:1.4rem; }
+  .opt-btn {
+    background:#fef8e8; border:1.5px solid var(--gold-dark); border-radius:10px;
+    padding:12px 14px; font-family:'Crimson Text',serif; font-size:16px;
+    color:var(--ink-mid); cursor:pointer; text-align:center; transition:all .2s; line-height:1.35;
+  }
+  .opt-btn:hover:not(:disabled) { background:var(--gold-light); border-color:var(--gold); color:var(--ink); transform:translateY(-2px); box-shadow:0 4px 12px rgba(180,120,0,.2); }
+  .opt-btn:disabled { cursor:not-allowed; opacity:.8; }
+  .opt-btn.selected { background:var(--parchment-mid); border-color:var(--gold); color:var(--ink-mid); font-weight:600; }
+
+  /* DIGIT AWARD */
+  .digit-award {
+    background:linear-gradient(135deg,#fef3c0 0%,#fde68a 100%);
+    border:2px solid var(--gold); border-radius:14px;
+    padding:1.1rem 1.4rem; display:flex; align-items:center; gap:14px;
+    margin-bottom:1.2rem; box-shadow:0 4px 16px rgba(180,120,0,.15); animation:popIn .4s ease both;
+  }
+  .digit-award-icon { font-size:28px; line-height:1; }
+  .digit-award-text { flex:1; }
+  .digit-award-label { font-family:'Cinzel',serif; font-size:10px; letter-spacing:2px; color:var(--gold-dark); text-transform:uppercase; margin-bottom:3px; }
+  .digit-award-msg { font-size:14px; color:var(--ink-mid); }
+  .digit-pill-big {
+    font-family:'Cinzel',serif; font-size:38px; font-weight:700;
+    color:var(--ink); background:var(--gold); border:2px solid var(--gold-dark); border-radius:10px;
+    padding:4px 18px; letter-spacing:4px; min-width:64px; text-align:center; flex-shrink:0;
+    box-shadow:0 2px 8px rgba(100,60,0,.2);
+  }
+
+  .nav-row { display:flex; gap:10px; justify-content:flex-end; }
+  .nav-btn {
+    font-family:'Cinzel',serif; font-size:12px; letter-spacing:1.5px;
+    padding:10px 22px; border-radius:10px; border:1.5px solid var(--gold-dark);
+    background:linear-gradient(135deg,var(--gold) 0%,var(--gold-mid) 100%);
+    color:var(--ink); cursor:pointer; transition:all .2s; font-weight:700;
+  }
+  .nav-btn:hover { filter:brightness(1.12); transform:translateY(-1px); box-shadow:0 4px 14px rgba(180,120,0,.3); }
+
+  /* CHEST */
+  .chest-screen {
+    background:var(--parchment); border:1.5px solid var(--gold); border-radius:16px;
+    padding:2rem 1.5rem; box-shadow:0 8px 40px var(--shadow); text-align:center; animation:slideUp .45s ease both;
+  }
+  .chest-title { font-family:'Cinzel',serif; font-size:20px; color:var(--gold-dark); letter-spacing:3px; margin-bottom:.6rem; }
+  .chest-intro { font-size:15px; color:var(--ink-light); font-style:italic; margin-bottom:1.2rem; line-height:1.6; }
+  .digit-strip { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-bottom:1.4rem; }
+  .ds-item {
+    background:#fef8e8; border:1.5px solid var(--gold-dark); border-radius:8px;
+    padding:6px 10px; font-family:'Cinzel',serif; color:var(--ink-mid);
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+  }
+  .ds-num { font-size:10px; color:var(--gold-dark); }
+  .ds-val { font-size:20px; font-weight:700; color:var(--ink); }
+  .chest-hint { font-size:14px; color:var(--ink-light); font-style:italic; margin:.8rem 0 .6rem; }
+  .code-inputs { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-bottom:1.2rem; }
+  .ci-wrap { display:flex; flex-direction:column; align-items:center; gap:3px; }
+  .ci-label { font-family:'Cinzel',serif; font-size:10px; color:var(--gold-dark); }
+  .ci {
+    width:46px; height:52px; text-align:center;
+    font-family:'Cinzel',serif; font-size:22px; font-weight:700;
+    border:1.5px solid var(--gold-dark); border-radius:8px;
+    background:#fef8e8; color:var(--ink); outline:none; transition:border-color .2s,background .2s;
+  }
+  .ci:focus { border-color:var(--gold); background:var(--gold-light); }
+  .open-btn {
+    font-family:'Cinzel',serif; font-size:14px; font-weight:700;
+    letter-spacing:2px; padding:12px 32px; border-radius:12px;
+    border:2px solid var(--gold-dark);
+    background:linear-gradient(135deg,var(--gold-light) 0%,var(--gold) 100%);
+    color:var(--ink); cursor:pointer; transition:all .2s; margin-bottom:1.4rem; display:inline-block;
+  }
+  .open-btn:hover { filter:brightness(1.1); transform:translateY(-2px); box-shadow:0 6px 20px rgba(180,120,0,.35); }
+  .code-display { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin:1rem 0; }
+  .code-cell {
+    width:46px; height:54px; border:2px solid var(--gold-dark); border-radius:8px;
+    background:#fef8e8; display:flex; align-items:center; justify-content:center;
+    font-family:'Cinzel',serif; font-size:22px; font-weight:700; color:var(--ink-mid); transition:all .35s;
+  }
+  .code-cell.correct-cell { background:var(--correct-bg); border-color:var(--correct); color:var(--correct); }
+  .code-cell.wrong-cell   { background:var(--wrong-bg);   border-color:var(--wrong);   color:var(--wrong); }
+
+  /* SCORE BOX */
+  .score-box {
+    background:#fef8e8; border:1.5px solid var(--gold); border-radius:14px;
+    padding:1.5rem; margin-top:1.2rem; animation:popIn .5s ease both;
+  }
+  .score-label { font-family:'Cinzel',serif; font-size:11px; letter-spacing:3px; color:var(--gold-mid); margin-bottom:8px; }
+  .score-number { font-family:'Cinzel',serif; font-size:60px; font-weight:700; line-height:1; margin-bottom:6px; }
+  .score-sub { font-size:14px; color:var(--ink-light); margin-bottom:8px; }
+  .score-msg { font-size:16px; font-style:italic; }
+  .action-row { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:1.2rem; }
+  .act-btn {
+    font-family:'Cinzel',serif; font-size:11px; letter-spacing:1px;
+    padding:9px 18px; border-radius:10px; cursor:pointer; transition:all .2s;
+  }
+  .act-btn.primary { border:1.5px solid var(--gold-dark); background:var(--gold); color:var(--ink); font-weight:700; }
+  .act-btn.primary:hover { filter:brightness(1.1); }
+  .act-btn.ghost { border:1.5px solid var(--gold-dark); background:transparent; color:var(--gold-mid); }
+  .act-btn.ghost:hover { background:var(--gold); color:var(--ink); }
+
+  /* TEACHER PANEL */
+  #teacherPanel {
+    position:fixed; inset:0; background:rgba(15,6,0,.93);
+    display:none; align-items:flex-start; justify-content:center;
+    padding:2rem 1rem 3rem; overflow-y:auto; z-index:1000;
+  }
+  #teacherPanel.open { display:flex; }
+  .teacher-box {
+    background:var(--parchment); border:2px solid var(--gold); border-radius:16px;
+    width:100%; max-width:880px; padding:2rem;
+    box-shadow:0 12px 60px rgba(0,0,0,.6);
+  }
+  .teacher-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; flex-wrap:wrap; gap:8px; }
+  .teacher-title { font-family:'Cinzel',serif; font-size:18px; color:var(--gold-dark); letter-spacing:2px; }
+  .close-btn {
+    font-family:'Cinzel',serif; font-size:12px; padding:7px 16px; border-radius:8px;
+    border:1.5px solid var(--gold-dark); background:transparent; color:var(--gold-mid); cursor:pointer;
+  }
+  .close-btn:hover { background:var(--wrong-bg); color:var(--wrong); border-color:var(--wrong); }
+  .teacher-table { width:100%; border-collapse:collapse; font-size:14px; }
+  .teacher-table th {
+    font-family:'Cinzel',serif; font-size:10px; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--gold-dark); border-bottom:2px solid var(--gold); padding:8px 10px; text-align:left; background:#fef3dc;
+  }
+  .teacher-table td { padding:8px 10px; border-bottom:1px solid var(--parchment-mid); vertical-align:middle; }
+  .teacher-table tr:last-child td { border-bottom:none; }
+  .teacher-table tr:hover td { background:#fef8e8; }
+  .grade-pill {
+    font-family:'Cinzel',serif; font-size:13px; font-weight:700;
+    padding:3px 10px; border-radius:6px; display:inline-block;
+  }
+  .grade-pill.pass { background:var(--correct-bg); color:var(--correct); }
+  .grade-pill.fail { background:var(--wrong-bg); color:var(--wrong); }
+  .teacher-stats { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:1.2rem; }
+  .stat-card {
+    flex:1; min-width:110px; background:#fef8e8; border:1px solid var(--gold);
+    border-radius:10px; padding:10px 14px; text-align:center;
+  }
+  .stat-val { font-family:'Cinzel',serif; font-size:28px; font-weight:700; color:var(--ink); }
+  .stat-lbl { font-size:11px; color:var(--ink-light); font-style:italic; }
+  .teacher-actions { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:1.2rem; }
+
+  /* LOADING OVERLAY for teacher panel */
+  .loading-msg { text-align:center; padding:2rem; font-style:italic; color:var(--ink-light); font-size:15px; }
+
+  /* PASSWORD MODAL */
+  #pwModal {
+    position:fixed; inset:0; background:rgba(15,6,0,.96);
+    display:none; align-items:center; justify-content:center; z-index:2000;
+  }
+  #pwModal.open { display:flex; }
+  .pw-box {
+    background:var(--parchment); border:2px solid var(--gold); border-radius:16px;
+    padding:2rem; width:100%; max-width:340px; text-align:center;
+    box-shadow:0 12px 60px rgba(0,0,0,.7);
+  }
+  .pw-title { font-family:'Cinzel',serif; font-size:16px; color:var(--gold-dark); margin-bottom:1rem; letter-spacing:2px; }
+  .pw-input {
+    width:100%; padding:11px 14px; font-family:'Crimson Text',serif; font-size:18px; letter-spacing:4px;
+    border:1.5px solid var(--gold-dark); border-radius:10px;
+    background:#fef8e8; color:var(--ink); outline:none; text-align:center; margin-bottom:.8rem;
+  }
+  .pw-input:focus { border-color:var(--gold); background:var(--gold-light); }
+  .pw-error { font-size:13px; color:var(--wrong); margin-bottom:.6rem; font-style:italic; min-height:18px; }
+  .pw-row { display:flex; gap:8px; }
+
+  /* TEACHER LINK */
+  .teacher-link { text-align:center; margin-top:2rem; }
+  .teacher-link button {
+    font-family:'Cinzel',serif; font-size:10px; letter-spacing:1px;
+    padding:6px 14px; border-radius:8px; border:1px solid #c9a84c44;
+    background:transparent; color:#c9a84c55; cursor:pointer; transition:all .3s;
+  }
+  .teacher-link button:hover { color:var(--gold-mid); border-color:var(--gold-mid); }
+
+  /* ANIMATIONS */
+  @keyframes fadeDown  { from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeIn    { from{opacity:0} to{opacity:1} }
+  @keyframes slideUp   { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes popIn     { from{opacity:0;transform:scale(.92)} to{opacity:1;transform:scale(1)} }
+  @keyframes chestShake { 0%,100%{transform:rotate(0)} 20%{transform:rotate(-5deg)} 40%{transform:rotate(5deg)} 60%{transform:rotate(-3deg)} 80%{transform:rotate(3deg)} }
+  @keyframes chestPop   { 0%{transform:scale(1)} 40%{transform:scale(1.12) translateY(-8px)} 100%{transform:scale(1)} }
+  .anim-shake { animation:chestShake .5s ease; }
+  .anim-pop   { animation:chestPop .6s ease; }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+  <header class="site-header">
+    <h1>⚔ Laboratorio Arcano ⚔</h1>
+    <p>Exponentes y Radicales — 1er año · Oportunidades FGK</p>
+  </header>
+
+  <!-- Firebase connection status -->
+  <div class="fb-banner loading" id="fbBanner">🔥 Conectando con Firebase…</div>
+
+  <div class="prog-bar" id="progBar" style="display:none"></div>
+  <div id="exArea"></div>
+  <div id="chestArea" style="display:none"></div>
+  <div class="teacher-link"><button onclick="openPwModal()">⚙ Panel del Docente</button></div>
+</div>
+
+<!-- PASSWORD MODAL -->
+<div id="pwModal">
+  <div class="pw-box">
+    <div class="pw-title">🔐 Acceso Docente</div>
+    <input class="pw-input" id="pwInput" type="password" placeholder="••••••" maxlength="30">
+    <div class="pw-error" id="pwError"></div>
+    <div class="pw-row">
+      <button class="act-btn ghost" style="flex:1" onclick="closePwModal()">Cancelar</button>
+      <button class="act-btn primary" style="flex:1" onclick="checkPw()">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TEACHER PANEL -->
+<div id="teacherPanel">
+  <div class="teacher-box">
+    <div class="teacher-header">
+      <div class="teacher-title">📋 Panel del Docente</div>
+      <button class="close-btn" onclick="closeTeacher()">✕ Cerrar</button>
+    </div>
+    <div id="teacherContent"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   ✏️  CONTRASEÑA DEL PANEL DOCENTE
+       Cámbiala por la que prefieras
+   ============================================================ */
+const TEACHER_PASSWORD = "profe2025";
+/* ============================================================ */
+
+const STORAGE_KEY = "lab_arcano_resultados";
+
+/* ── EXERCISES ─────────────────────────────────────────────── */
+const EX = [
+  { id:1,  ctx:"Crecimiento Bacteriano",
+    q:"Una población inicial de bacterias es 2³. Se duplica cada hora. ¿Cuántas bacterias habrá al cabo de 5 horas? (Expresa como una potencia de 2)",
+    opts:["2⁸","2¹⁵","2¹⁶","2⁵"], ans:0, digit:"2", fakeDigits:["5","7","9","3"] },
+  { id:2,  ctx:"Interés Compuesto",
+    q:"Si (1+r) = 3² = 9, simplifica Cf = P·(1+r)⁴. ¿Cuál es la expresión correcta?",
+    opts:["P·3⁸","P·3⁶","P·9⁴","P·3⁴"], ans:0, digit:"8", fakeDigits:["1","4","6","0"] },
+  { id:3,  ctx:"Física",
+    q:"Simplifica v² · v⁻⁵. Expresa el resultado con exponentes positivos.",
+    opts:["1/v³","v³","v⁷","1/v⁷"], ans:0, digit:"3", fakeDigits:["7","2","9","5"] },
+  { id:4,  ctx:"Informática",
+    q:"Un servidor tiene 4⁶ datos. Se divide entre 4² usuarios. ¿Cuántos datos recibe cada uno? (potencia de base 4)",
+    opts:["4⁴","4⁸","4³","4¹²"], ans:0, digit:"4", fakeDigits:["9","1","6","2"] },
+  { id:5,  ctx:"Simplificación Radical",
+    q:"Simplifica √128 extrayendo todos los factores que sean potencias perfectas.",
+    opts:["8√2","4√8","16√2","2√32"], ans:0, digit:"8", fakeDigits:["3","5","0","7"] },
+  { id:6,  ctx:"Geometría",
+    q:"El lado de un cuadrado mide √75 cm. ¿Cuál es la forma más simplificada?",
+    opts:["5√3","3√5","15√3","√75"], ans:0, digit:"5", fakeDigits:["2","8","4","6"] },
+  { id:7,  ctx:"Exponentes Racionales",
+    q:"Convierte x^(3/2) a su equivalente en notación radical.",
+    opts:["√(x³)","x·√x","³√(x²)","x²·√x"], ans:0, digit:"3", fakeDigits:["6","9","1","7"] },
+  { id:8,  ctx:"Operaciones Mixtas",
+    q:"Simplifica (a² · a³)² / a⁻².",
+    opts:["a¹²","a⁸","a¹⁰","a⁶"], ans:0, digit:"1", fakeDigits:["4","7","3","9"] },
+  { id:9,  ctx:"Racionalización",
+    q:"Racionaliza √6 / 3. ¿Cuál proceso elimina el radical del denominador?",
+    opts:["√6/3 (ya está racionalizada)","(√6·√3)/(3·√3)","√(6/9)","6/(3√6)"], ans:1, digit:"6", fakeDigits:["0","3","8","2"] },
+  { id:10, ctx:"Cálculo Numérico",
+    q:"Calcula √18 · √2 usando la regla del producto de radicales.",
+    opts:["6","3√4","√20","2√9"], ans:0, digit:"6", fakeDigits:["1","4","9","3"] }
+];
+
+/* ── STATE ─────────────────────────────────────────────────── */
+const S = {
+  cur:0, answers:Array(10).fill(null), chosen:Array(10).fill(null),
+  received:Array(10).fill(null), finalGrade:null, savedAt:null,
+  student:{ nombre:'', sede:'', seccion:'' },
+  locked: false // <--- Nueva propiedad
+};
+/* ── FIREBASE STATUS ────────────────────────────────────────── */
+let fbOK = false;
+
+function showFbBanner(state) {
+  const b = document.getElementById('fbBanner');
+  if(state==='ok') {
+    b.className='fb-banner ok'; b.textContent='🔥 Firebase conectado — los resultados se guardan en la nube';
+  } else if(state==='err') {
+    b.className='fb-banner err'; b.textContent='⚠️ Sin conexión a Firebase — los datos se guardarán solo en este dispositivo';
+  } else {
+    b.className='fb-banner loading'; b.textContent='🔥 Conectando con Firebase…';
+  }
+}
+
+// Listen for firebase ready signal from the module script
+window.addEventListener('firebase-ready', () => {
+  fbOK = true;
+  showFbBanner('ok');
+});
+// Timeout: if Firebase doesn't respond in 6s, show warning
+setTimeout(() => { if(!fbOK) showFbBanner('err'); }, 6000);
+
+/* ── STORAGE ────────────────────────────────────────────────── */
+async function saveResult(matchCount, grade) {
+  const record = {
+    nombre:       S.student.nombre,
+    sede:         S.student.sede,
+    seccion:      S.student.seccion,
+    nota:         grade,
+    correctos:    matchCount,
+    porEjercicio: S.answers.map(a => a===true),
+    fecha:        S.savedAt
+  };
+  // Siempre guarda en localStorage como respaldo
+  try {
+    let all = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    all.push(record);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+  } catch(e){}
+
+  // Guarda en Firebase si está disponible
+  if(fbOK && window._db) {
+    try {
+      await window._addDoc(window._collection(window._db, "resultados"), record);
+      console.log("✅ Guardado en Firebase");
+    } catch(e) {
+      console.warn("⚠️ Error al guardar en Firebase:", e);
+    }
+  }
+}
+
+async function loadResults() {
+  // Intenta cargar de Firebase primero
+  if(fbOK && window._db) {
+    try {
+      const snap = await window._getDocs(window._collection(window._db, "resultados"));
+      return snap.docs.map(d => ({ _fbId: d.id, ...d.data() }));
+    } catch(e) {
+      console.warn("Firebase read error, using localStorage:", e);
+    }
+  }
+  // Respaldo: localStorage
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch(e){ return []; }
+}
+
+async function clearResults() {
+  if(!confirm('¿Seguro que deseas borrar TODOS los resultados guardados? Esta acción no se puede deshacer.')) return;
+  // Borra de Firebase
+  if(fbOK && window._db) {
+    try {
+      const snap = await window._getDocs(window._collection(window._db, "resultados"));
+      for(const d of snap.docs)
+        await window._deleteDoc(window._doc(window._db, "resultados", d.id));
+    } catch(e){ console.warn("Error al borrar en Firebase:", e); }
+  }
+  // Borra localStorage
+  localStorage.removeItem(STORAGE_KEY);
+  renderTeacher();
+}
+
+/* ── HELPERS ────────────────────────────────────────────────── */
+function pickFake(ex) {
+  const pool = ex.fakeDigits.filter(d => d !== ex.digit);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/* ── REGISTRATION ───────────────────────────────────────────── */
+function showRegister() {
+  document.getElementById('progBar').style.display = 'none';
+  document.getElementById('chestArea').style.display = 'none';
+  document.getElementById('exArea').innerHTML = `
+  <div class="card">
+    <span class="card-corner tl">❧</span><span class="card-corner tr">❧</span>
+    <span class="card-corner bl">❧</span><span class="card-corner br">❧</span>
+    <div class="reg-subtitle">✦ Registro del Estudiante ✦</div>
+    <div class="form-group">
+      <label class="form-label">Nombre completo</label>
+      <input class="form-input" id="regNombre" type="text" placeholder="Escribe tu nombre completo…" maxlength="80">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Sede</label>
+        <input class="form-input" id="regSede" type="text" placeholder="Sede…" maxlength="50">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Sección</label>
+        <input class="form-input" id="regSeccion" type="text" placeholder="Ej: A, B, 1-1…" maxlength="20">
+      </div>
+    </div>
+    <button class="start-btn" onclick="startGame()">⚔ Comenzar el Laboratorio ⚔</button>
+  </div>`;
+  document.getElementById('exArea').style.display = 'block';
+  setTimeout(() => {
+    document.getElementById('regNombre').focus();
+    ['regNombre','regSede','regSeccion'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', e => { if(e.key==='Enter') startGame(); });
+    });
+  }, 100);
+}
+
+function startGame() {
+  const nombre  = document.getElementById('regNombre').value.trim();
+  const sede    = document.getElementById('regSede').value.trim();
+  const seccion = document.getElementById('regSeccion').value.trim();
+  if(!nombre||!sede||!seccion) {
+    alert('Por favor completa todos los campos antes de continuar.'); return;
+  }
+  S.student = { nombre, sede, seccion };
+  S.cur = 0;
+  document.getElementById('progBar').style.display = 'flex';
+  render();
+}
+
+/* ── PROGRESS BAR ───────────────────────────────────────────── */
+function buildProg() {
+  const pb = document.getElementById('progBar');
+  pb.innerHTML = '';
+  EX.forEach((_,i) => {
+    const d = document.createElement('div');
+    const answered = S.answers[i] !== null;
+    d.className = 'prog-dot'+(i===S.cur?' active':'')+(answered&&i!==S.cur?' answered':'');
+    d.textContent = i+1; d.title = EX[i].ctx;
+    d.onclick = () => { if(S.answers[i]!==null||i===S.cur){S.cur=i;render();} };
+    pb.appendChild(d);
+  });
+}
+
+/* ── GAME ───────────────────────────────────────────────────── */
+function render() {
+  buildProg();
+  const ex       = EX[S.cur];
+  const answered = S.answers[S.cur] !== null;
+  const chosIdx  = S.chosen[S.cur];
+  const shownDig = S.received[S.cur];
+
+  let html = `
+  <div class="card">
+    <span class="card-corner tl">❧</span><span class="card-corner tr">❧</span>
+    <span class="card-corner bl">❧</span><span class="card-corner br">❧</span>
+    <div class="ex-num">Ejercicio ${ex.id} de 10 &mdash; ${ex.ctx}</div>
+    <div class="ex-question">${ex.q}</div>
+    <div class="options-grid">`;
+  ex.opts.forEach((o,i) => {
+    const cls='opt-btn'+(answered&&i===chosIdx?' selected':'');
+    html += `<button class="${cls}" onclick="choose(${i})" ${answered?'disabled':''}>${o}</button>`;
+  });
+  html += `</div>`;
+  if(answered) {
+    html += `
+    <div class="digit-award">
+      <div class="digit-award-icon">🔑</div>
+      <div class="digit-award-text">
+        <div class="digit-award-label">Dígito del cofre desbloqueado</div>
+        <div class="digit-award-msg">¡Anota este número! Lo necesitarás para abrir el cofre al final.</div>
+      </div>
+      <div class="digit-pill-big">${shownDig}</div>
+    </div>
+    <div class="nav-row">`;
+    if(S.cur<9) html += `<button class="nav-btn" onclick="next()">Siguiente →</button>`;
+    else        html += `<button class="nav-btn" onclick="goChest()">🔐 Ir al Cofre</button>`;
+    html += `</div>`;
+  }
+  html += `</div>`;
+  document.getElementById('exArea').innerHTML = html;
+  document.getElementById('exArea').style.display = 'block';
+  document.getElementById('chestArea').style.display = 'none';
+}
+
+function choose(i) {
+  if(S.answers[S.cur]!==null) return;
+  const ex = EX[S.cur];
+  S.chosen[S.cur]   = i;
+  const correct      = (i===ex.ans);
+  S.answers[S.cur]  = correct;
+  S.received[S.cur] = correct ? ex.digit : pickFake(ex);
+  render();
+}
+function next()    { if(S.cur<9){ S.cur++; render(); } }
+function goChest() { showChest(); }
+
+/* ── CHEST ──────────────────────────────────────────────────── */
+function showChest() {
+  document.getElementById('exArea').style.display = 'none';
+  document.getElementById('chestArea').style.display = 'block';
+  buildProg();
+  const received   = S.received;
+  const realDigits = EX.map(e=>e.digit);
+
+  let stripHtml = '<div class="digit-strip">';
+  received.forEach((d,i) => {
+    stripHtml += `<div class="ds-item"><span class="ds-num">Ej.${i+1}</span><span class="ds-val">${d}</span></div>`;
+  });
+  stripHtml += '</div>';
+
+  let inputsHtml = '<div class="code-inputs">';
+  received.forEach((_,i) => {
+    inputsHtml += `<div class="ci-wrap"><span class="ci-label">E${i+1}</span><input class="ci" id="ci${i}" maxlength="1" type="text" placeholder="?" autocomplete="off"></div>`;
+  });
+  inputsHtml += '</div>';
+
+  let cellsHtml = '<div class="code-display" id="codeDisplay" style="display:none">';
+  received.forEach((_,i) => { cellsHtml += `<div class="code-cell" id="cc${i}">?</div>`; });
+  cellsHtml += '</div>';
+
+  document.getElementById('chestArea').innerHTML = `
+  <div class="chest-screen">
+    <div class="chest-title">⚔ El Cofre del Conocimiento ⚔</div>
+    <div id="chestSvgWrap">
+      <svg width="130" height="100" viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" style="margin:0 auto .8rem;display:block">
+        <rect x="8" y="44" width="114" height="50" rx="7" fill="#6b4c10" stroke="#c9a84c" stroke-width="2"/>
+        <rect x="8" y="30" width="114" height="20" rx="5" fill="#c9a84c" stroke="#8a6010" stroke-width="1.5"/>
+        <rect x="8" y="46" width="114" height="7" fill="#8a6010"/>
+        <rect x="8" y="58" width="114" height="5" rx="1" fill="#8a6010" opacity=".5"/>
+        <rect x="8" y="72" width="114" height="5" rx="1" fill="#8a6010" opacity=".5"/>
+        <rect x="51" y="44" width="28" height="22" rx="5" fill="#c9a84c" stroke="#8a6010" stroke-width="1.5"/>
+        <circle cx="65" cy="55" r="5" fill="#6b4c10"/>
+        <circle cx="18" cy="52" r="3" fill="#c9a84c"/><circle cx="112" cy="52" r="3" fill="#c9a84c"/>
+        <circle cx="18" cy="84" r="3" fill="#c9a84c"/><circle cx="112" cy="84" r="3" fill="#c9a84c"/>
+        <text x="26" y="80" font-size="10" fill="#c9a84c88" font-family="serif">✦</text>
+        <text x="93" y="80" font-size="10" fill="#c9a84c88" font-family="serif">✦</text>
+      </svg>
+    </div>
+    <p class="chest-intro">Has completado todos los ejercicios y desbloqueado <strong>10 dígitos</strong>.<br>Escríbelos en orden para abrir el cofre y descubrir tu nota:</p>
+    ${stripHtml}
+    <p class="chest-hint">Ingresa cada dígito en su casilla (ejercicio 1 al 10):</p>
+    ${inputsHtml}
+    <button class="open-btn" onclick="openChest()">🔓 ABRIR COFRE</button>
+    ${cellsHtml}
+    <div id="resultBox"></div>
+  </div>`;
+
+  received.forEach((_,i) => {
+    const inp = document.getElementById(`ci${i}`);
+    inp.addEventListener('input', () => {
+      inp.value = inp.value.replace(/[^0-9]/g,'').slice(-1);
+      if(inp.value&&i<9) document.getElementById(`ci${i+1}`).focus();
+    });
+    inp.addEventListener('keydown', e => {
+      if(e.key==='Backspace'&&!inp.value&&i>0) document.getElementById(`ci${i-1}`).focus();
+    });
+  });
+  document.getElementById('ci0').focus();
+}
+
+async function openChest() {
+  if (S.locked) return; // Evita ejecuciones dobles
+
+  const realDigits = EX.map(e=>e.digit);
+  let matchCount = 0;
+  
+  // BLOQUEO DE EDICIÓN
+  S.locked = true; 
+  document.querySelectorAll('.ci').forEach(inp => inp.disabled = true);
+  document.querySelector('.open-btn').style.display = 'none'; // Desaparece el botón de abrir
+
+  document.getElementById('codeDisplay').style.display = 'flex';
+  
+  for(let i=0; i<10; i++){
+    const v = document.getElementById(`ci${i}`).value;
+    const cell = document.getElementById(`cc${i}`);
+    const ok = (v === realDigits[i]);
+    if(ok) matchCount++;
+    cell.textContent = v || '?';
+    cell.className = 'code-cell ' + (v ? (ok ? 'correct-cell' : 'wrong-cell') : '');
+  }
+
+  const grade = (matchCount / 10 * 10).toFixed(1);
+  S.finalGrade = grade;
+  S.savedAt = new Date().toLocaleString('es-SV');
+  const pass = matchCount >= 6;
+  const color = pass ? 'var(--correct)' : 'var(--wrong)';
+  const msg =
+    matchCount === 10 ? '🏆 ¡Código perfecto! El cofre se abre de par en par.' :
+    matchCount >= 8  ? '✨ ¡Excelente! El cofre se abre casi del todo.' :
+    matchCount >= 6  ? '📖 ¡Aprobado! Hay algunos conceptos que repasar.' :
+    matchCount >= 4  ? '🔒 El cofre resiste. Estudia más los exponentes.' :
+                    '⛓ El cofre permanece cerrado. ¡Sigue practicando!';
+
+  const wrap = document.getElementById('chestSvgWrap');
+  if(matchCount === 10) { wrap.classList.add('anim-pop'); }
+  else { wrap.classList.add('anim-shake'); setTimeout(() => wrap.classList.remove('anim-shake'), 600); }
+
+  // Guardar resultado
+  await saveResult(matchCount, grade);
+
+  document.getElementById('resultBox').innerHTML = `
+  <div class="score-box">
+    <div class="score-label">⚖ VEREDICTO FINAL (Único Intento) ⚖</div>
+    <div style="font-family:'Cinzel',serif;font-size:13px;color:var(--ink-light);margin-bottom:6px">
+      ${S.student.nombre} · ${S.student.sede} · Sección ${S.student.seccion}
+    </div>
+    <div class="score-number" style="color:${color}">${grade}</div>
+    <div class="score-sub">${matchCount} dígitos correctos de 10</div>
+    <div class="score-msg" style="color:${color}">${msg}</div>
+  </div>
+  <div class="action-row">
+    <button class="act-btn primary" onclick="printSummary()">🖨 Imprimir / PDF</button>
+    <p style="width:100%; text-align:center; font-style:italic; font-size:12px; margin-top:10px; color:var(--ink-light);">
+       Este laboratorio ha sido finalizado y no permite más cambios.
+    </p>
+  </div>`;
+}
+
+/* ── PRINT STUDENT SUMMARY ──────────────────────────────────── */
+function printSummary() {
+  const student = S.student;
+  const grade   = S.finalGrade;
+  const pass    = parseFloat(grade)>=6;
+  const details = EX.map((ex,i)=>`
+    <tr>
+      <td>${ex.id}</td><td>${ex.ctx}</td>
+      <td style="text-align:center">${S.answers[i]===true?'✓':'✗'}</td>
+      <td style="text-align:center">${S.received[i]}</td>
+    </tr>`).join('');
+  const html=`<html><head><meta charset="UTF-8">
+  <style>
+    body{font-family:Georgia,serif;max-width:680px;margin:2rem auto;color:#1e1005}
+    h1{font-size:22px;text-align:center;margin-bottom:4px}
+    .sub{text-align:center;font-style:italic;color:#7a5a30;margin-bottom:1.5rem}
+    .info{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:1.5rem}
+    .info-cell{border:1px solid #c9a84c;border-radius:6px;padding:8px 12px;background:#fdf3dc}
+    .info-lbl{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#7a5a10}
+    .info-val{font-size:16px;font-weight:bold}
+    table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:1.5rem}
+    th{background:#fdf3dc;border-bottom:2px solid #c9a84c;padding:7px 10px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:1px}
+    td{padding:7px 10px;border-bottom:1px solid #e2c97a}
+    .grade-box{border:2px solid #c9a84c;border-radius:10px;padding:1rem;text-align:center;background:#fdf3dc}
+    .grade-lbl{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#a8831e}
+    .grade-val{font-size:56px;font-weight:bold;color:${pass?'#2d5c0e':'#8a1f1f'}}
+    .grade-msg{font-style:italic;color:${pass?'#2d5c0e':'#8a1f1f'}}
+    .footer{margin-top:2rem;font-size:11px;color:#aaa;text-align:center;border-top:1px solid #e2c97a;padding-top:8px}
+  </style></head><body>
+  <h1>⚔ Laboratorio Arcano ⚔</h1>
+  <p class="sub">Exponentes y Radicales — 1er año · Oportunidades FGK</p>
+  <div class="info">
+    <div class="info-cell"><div class="info-lbl">Estudiante</div><div class="info-val">${student.nombre}</div></div>
+    <div class="info-cell"><div class="info-lbl">Sede</div><div class="info-val">${student.sede}</div></div>
+    <div class="info-cell"><div class="info-lbl">Sección</div><div class="info-val">${student.seccion}</div></div>
+  </div>
+  <table>
+    <thead><tr><th>#</th><th>Ejercicio</th><th style="text-align:center">Resp.</th><th style="text-align:center">Dígito</th></tr></thead>
+    <tbody>${details}</tbody>
+  </table>
+  <div class="grade-box">
+    <div class="grade-lbl">Nota final</div>
+    <div class="grade-val">${grade}</div>
+    <div class="grade-msg">${parseFloat(grade)>=6?'Aprobado ✓':'Reprobado ✗'}</div>
+  </div>
+  <div class="footer">Guardado: ${S.savedAt} · Laboratorio Arcano</div>
+  </body></html>`;
+  const win=window.open('','_blank');
+  win.document.write(html); win.document.close(); win.focus();
+  setTimeout(()=>win.print(),400);
+}
+
+/* ── TEACHER PANEL ──────────────────────────────────────────── */
+function openPwModal() {
+  document.getElementById('pwInput').value='';
+  document.getElementById('pwError').textContent='';
+  document.getElementById('pwModal').classList.add('open');
+  setTimeout(()=>document.getElementById('pwInput').focus(),100);
+}
+function closePwModal() { document.getElementById('pwModal').classList.remove('open'); }
+function checkPw() {
+  const val=document.getElementById('pwInput').value;
+  if(val===TEACHER_PASSWORD){ closePwModal(); openTeacher(); }
+  else {
+    document.getElementById('pwError').textContent='Contraseña incorrecta. Intenta de nuevo.';
+    document.getElementById('pwInput').value='';
+    document.getElementById('pwInput').focus();
+  }
+}
+document.getElementById('pwInput').addEventListener('keydown',e=>{if(e.key==='Enter')checkPw();});
+
+function openTeacher() {
+  document.getElementById('teacherPanel').classList.add('open');
+  renderTeacher();
+}
+function closeTeacher() { document.getElementById('teacherPanel').classList.remove('open'); }
+
+async function renderTeacher() {
+  const tc = document.getElementById('teacherContent');
+  tc.innerHTML = `<div class="loading-msg">⏳ Cargando resultados desde Firebase…</div>`;
+  const all = await loadResults();
+
+  if(!all.length) {
+    tc.innerHTML=`<p style="text-align:center;font-style:italic;color:var(--ink-light);padding:2rem">No hay resultados guardados aún.</p>`; return;
+  }
+
+  const avg     = (all.reduce((s,r)=>s+parseFloat(r.nota),0)/all.length).toFixed(1);
+  const passed  = all.filter(r=>parseFloat(r.nota)>=6).length;
+  const sedes   = [...new Set(all.map(r=>r.sede))];
+  const exCorrect = EX.map((_,i)=>all.filter(r=>r.porEjercicio&&r.porEjercicio[i]).length);
+
+  // Sort by grade desc
+  const sorted = [...all].sort((a,b)=>parseFloat(b.nota)-parseFloat(a.nota));
+
+  let rows = sorted.map((r,idx)=>{
+    const pass=parseFloat(r.nota)>=6;
+    return `<tr>
+      <td>${idx+1}</td>
+      <td><strong>${r.nombre}</strong></td>
+      <td>${r.sede}</td>
+      <td>${r.seccion}</td>
+      <td><span class="grade-pill ${pass?'pass':'fail'}">${r.nota}</span></td>
+      <td style="text-align:center">${r.correctos}/10</td>
+      <td style="font-size:11px;color:var(--ink-light)">${r.fecha||'—'}</td>
+    </tr>`;
+  }).join('');
+
+  let exRows = EX.map((ex,i)=>`
+    <tr>
+      <td>${ex.id}</td><td>${ex.ctx}</td>
+      <td style="text-align:center">${exCorrect[i]} / ${all.length}</td>
+      <td style="text-align:center">${all.length?Math.round(exCorrect[i]/all.length*100):0}%</td>
+    </tr>`).join('');
+
+  tc.innerHTML=`
+  <div class="teacher-stats">
+    <div class="stat-card"><div class="stat-val">${all.length}</div><div class="stat-lbl">Estudiantes</div></div>
+    <div class="stat-card"><div class="stat-val">${avg}</div><div class="stat-lbl">Promedio</div></div>
+    <div class="stat-card"><div class="stat-val">${passed}</div><div class="stat-lbl">Aprobados</div></div>
+    <div class="stat-card"><div class="stat-val">${all.length-passed}</div><div class="stat-lbl">Reprobados</div></div>
+    <div class="stat-card"><div class="stat-val">${sedes.length}</div><div class="stat-lbl">Sede(s)</div></div>
+  </div>
+  <div class="teacher-actions">
+    <button class="act-btn primary" onclick="printTeacher()">🖨 Imprimir / PDF</button>
+    <button class="act-btn ghost"   onclick="exportCSV()">📥 Exportar CSV</button>
+    <button class="act-btn ghost"   onclick="renderTeacher()">🔄 Actualizar</button>
+    <button class="act-btn ghost" style="color:#8a1f1f;border-color:#8a1f1f" onclick="clearResults()">🗑 Borrar todo</button>
+  </div>
+  <p style="font-family:'Cinzel',serif;font-size:11px;letter-spacing:2px;color:var(--gold-mid);margin-bottom:.6rem">RESULTADOS POR ESTUDIANTE (ordenados por nota)</p>
+  <div style="overflow-x:auto;margin-bottom:1.5rem">
+    <table class="teacher-table">
+      <thead><tr><th>#</th><th>Nombre</th><th>Sede</th><th>Sección</th><th>Nota</th><th>Correctos</th><th>Fecha</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>
+  <p style="font-family:'Cinzel',serif;font-size:11px;letter-spacing:2px;color:var(--gold-mid);margin-bottom:.6rem">RENDIMIENTO POR EJERCICIO</p>
+  <div style="overflow-x:auto">
+    <table class="teacher-table">
+      <thead><tr><th>#</th><th>Ejercicio</th><th style="text-align:center">Correctos</th><th style="text-align:center">% Acierto</th></tr></thead>
+      <tbody>${exRows}</tbody>
+    </table>
+  </div>`;
+}
+
+async function printTeacher() {
+  const all = await loadResults();
+  if(!all.length){alert('No hay resultados para imprimir.');return;}
+  const avg     = (all.reduce((s,r)=>s+parseFloat(r.nota),0)/all.length).toFixed(1);
+  const passed  = all.filter(r=>parseFloat(r.nota)>=6).length;
+  const exCorrect = EX.map((_,i)=>all.filter(r=>r.porEjercicio&&r.porEjercicio[i]).length);
+  const sorted  = [...all].sort((a,b)=>parseFloat(b.nota)-parseFloat(a.nota));
+  let rows=sorted.map((r,idx)=>{
+    const pass=parseFloat(r.nota)>=6;
+    return `<tr><td>${idx+1}</td><td>${r.nombre}</td><td>${r.sede}</td><td>${r.seccion}</td>
+    <td style="text-align:center;font-weight:bold;color:${pass?'#2d5c0e':'#8a1f1f'}">${r.nota}</td>
+    <td style="text-align:center">${r.correctos}/10</td><td>${r.fecha||'—'}</td></tr>`;
+  }).join('');
+  let exRows=EX.map((ex,i)=>`<tr><td>${ex.id}</td><td>${ex.ctx}</td>
+    <td style="text-align:center">${exCorrect[i]}/${all.length}</td>
+    <td style="text-align:center">${all.length?Math.round(exCorrect[i]/all.length*100):0}%</td></tr>`).join('');
+  const html=`<html><head><meta charset="UTF-8">
+  <style>
+    body{font-family:Georgia,serif;max-width:900px;margin:1rem auto;color:#1e1005;font-size:13px}
+    h1{text-align:center;font-size:20px}.sub{text-align:center;font-style:italic;color:#7a5a30;margin-bottom:1rem}
+    .stats{display:flex;gap:10px;margin-bottom:1rem}
+    .stat{flex:1;border:1px solid #c9a84c;border-radius:6px;padding:8px;text-align:center;background:#fdf3dc}
+    .sv{font-size:22px;font-weight:bold}.sl{font-size:10px;text-transform:uppercase;color:#7a5a10}
+    table{width:100%;border-collapse:collapse;margin-bottom:1.5rem}
+    th{background:#fdf3dc;border-bottom:2px solid #c9a84c;padding:6px 8px;text-align:left;font-size:10px;text-transform:uppercase}
+    td{padding:6px 8px;border-bottom:1px solid #e2c97a}
+    h2{font-size:13px;letter-spacing:1px;text-transform:uppercase;color:#a8831e;margin:1rem 0 .4rem}
+    .footer{font-size:10px;color:#aaa;text-align:center;border-top:1px solid #e2c97a;padding-top:6px;margin-top:1rem}
+  </style></head><body>
+  <h1>⚔ Panel Docente — Laboratorio Arcano ⚔</h1>
+  <p class="sub">Exponentes y Radicales · Generado: ${new Date().toLocaleString('es-SV')}</p>
+  <div class="stats">
+    <div class="stat"><div class="sv">${all.length}</div><div class="sl">Estudiantes</div></div>
+    <div class="stat"><div class="sv">${avg}</div><div class="sl">Promedio</div></div>
+    <div class="stat"><div class="sv">${passed}</div><div class="sl">Aprobados</div></div>
+    <div class="stat"><div class="sv">${all.length-passed}</div><div class="sl">Reprobados</div></div>
+  </div>
+  <h2>Resultados por Estudiante</h2>
+  <table><thead><tr><th>#</th><th>Nombre</th><th>Sede</th><th>Sección</th><th>Nota</th><th>Correctos</th><th>Fecha</th></tr></thead>
+  <tbody>${rows}</tbody></table>
+  <h2>Rendimiento por Ejercicio</h2>
+  <table><thead><tr><th>#</th><th>Ejercicio</th><th>Correctos</th><th>% Acierto</th></tr></thead>
+  <tbody>${exRows}</tbody></table>
+  <div class="footer">Laboratorio Arcano · Firebase + localStorage · ${new Date().toLocaleString('es-SV')}</div>
+  </body></html>`;
+  const win=window.open('','_blank');
+  win.document.write(html);win.document.close();win.focus();
+  setTimeout(()=>win.print(),400);
+}
+
+async function exportCSV() {
+  const all = await loadResults();
+  if(!all.length){alert('No hay resultados para exportar.');return;}
+  const headers=['#','Nombre','Sede','Sección','Nota','Correctos',...EX.map(e=>'Ej.'+e.id),'Fecha'];
+  const rows=all.map((r,i)=>[
+    i+1,`"${r.nombre}"`,`"${r.sede}"`,`"${r.seccion}"`,
+    r.nota,r.correctos,
+    ...(r.porEjercicio||[]).map(v=>v?'1':'0'),
+    `"${r.fecha||''}"`
+  ].join(','));
+  const csv=[headers.join(','),...rows].join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='laboratorio_resultados.csv';a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ── RESET ──────────────────────────────────────────────────── */
+function resetGame() {
+  S.cur=0; S.answers.fill(null); S.chosen.fill(null); S.received.fill(null);
+  S.finalGrade=null; S.savedAt=null;
+  S.student={nombre:'',sede:'',seccion:''};
+  document.getElementById('chestArea').style.display='none';
+  document.getElementById('progBar').style.display='none';
+  showRegister();
+}
+
+/* ── INIT ───────────────────────────────────────────────────── */
+showRegister();
+</script>
+</body>
+</html>
